@@ -1,0 +1,78 @@
+[package]
+name = "markfast"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.98"
+description = "A fast, native Markdown viewer and editor"
+publish = false
+
+[dependencies]
+# The UI: egui 0.36.2 with the glow renderer, which keeps the dependency tree
+# small; a document viewer needs nothing wgpu offers.
+eframe = { version = "0.36.2", default-features = false, features = [
+    "accesskit",
+    "glow",
+    "default_fonts",
+    "links",
+] }
+egui = "0.36.2"
+egui_extras = { version = "0.36.2", features = ["image"] }
+# The markdown preview. 0.25 is the release that tracks egui 0.36; each minor
+# moves in lockstep with egui's, so bump them together.
+egui_commonmark = { version = "0.25", features = ["better_syntax_highlighting"] }
+# Image formats the preview can show, via the image loaders above; "ico"
+# decodes the bundled window icon.
+image = { version = "0.25", default-features = false, features = [
+    "png",
+    "jpeg",
+    "gif",
+    "webp",
+    "ico",
+] }
+# Native open/save dialogs.
+rfd = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+# The logging facade the app and the framework's crates write through.
+log = "0.4"
+
+# FastFrame ("egui on rails"): the shell, the window opening, the fonts and
+# text rendering, emoji, folders, files and logging. Every crate comes from
+# the same tag.
+fastframe-dirs = { git = "https://github.com/crmne/fastframe", tag = "v0.17.1" }
+fastframe-emoji = { git = "https://github.com/crmne/fastframe", tag = "v0.17.1" }
+fastframe-file = { git = "https://github.com/crmne/fastframe", tag = "v0.17.1" }
+fastframe-fonts = { git = "https://github.com/crmne/fastframe", tag = "v0.17.1" }
+fastframe-graphics = { git = "https://github.com/crmne/fastframe", tag = "v0.17.1" }
+fastframe-log = { git = "https://github.com/crmne/fastframe", tag = "v0.17.1" }
+fastframe-shell = { git = "https://github.com/crmne/fastframe", tag = "v0.17.1" }
+fastframe-text = { git = "https://github.com/crmne/fastframe", tag = "v0.17.1" }
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+
+# Keep every dependency optimized while the application crate stays
+# incremental: egui at opt-level 0 is too sluggish to develop against.
+[profile.dev.package."*"]
+opt-level = 2
+
+# The Windows executable carries the icon and the version strings Explorer
+# and Task Manager show.
+[target.'cfg(windows)'.build-dependencies]
+winresource = "0.1"
+
+# Small, documented design patches over egui 0.36.2 and the markdown
+# renderer, applied on vendored copies in third_party/:
+# - egui: RichText::expand_bg setter (kept private upstream)
+# - epaint: italic shear at ~10° like drawn italics (upstream: 25%), and
+#   rounded text backgrounds, so inline code reads as a pill
+# - egui_commonmark_backend: `**bold**` and headings switch to the interface
+#   face's semibold instance (upstream strong() only recolors), and code
+#   spans carry padding
+# Re-vendor from the matching crates.io versions when bumping egui.
+[patch.crates-io]
+egui = { path = "third_party/egui" }
+epaint = { path = "third_party/epaint" }
+egui_commonmark_backend = { path = "third_party/egui_commonmark_backend" }

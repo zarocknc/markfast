@@ -1,0 +1,4 @@
+# Keep the MSVC runtime in the executable, so the built app runs on a clean
+# machine without an installed Visual C++ redistributable.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -1,0 +1,8 @@
+/target
+*.log
+
+# Framework reference clones, for reading only
+/reference
+
+# Internal framework study notes
+/reference-notes
